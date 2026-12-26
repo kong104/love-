@@ -1,0 +1,197 @@
+{
+  "entities": {
+    "Gift": {
+      "title": "Gift",
+      "description": "A personalized romantic gift website configuration shared via a short gift link (?for=<giftId>).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "Short link slug generated from her name and a random number (e.g. mary4821)."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the creator who owns this gift link."
+        },
+        "herName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Recipient first name or nickname displayed across all sections."
+        },
+        "herNickname": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60,
+          "description": "Optional sweet nickname or pet name shown tenderly on the hero."
+        },
+        "myName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Sender sign-off name used in the love letter."
+        },
+        "birthdayDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "description": "ISO date string (YYYY-MM-DD) for her birthday countdown."
+        },
+        "heroPhotoUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 180000,
+          "description": "URL or compressed base64 JPEG/PNG/WebP data URI of the portrait displayed in the hero frame."
+        },
+        "galleryPhotos": {
+          "type": "array",
+          "description": "Bounded list of up to 30 photo entries ({ id, url, caption })."
+        },
+        "qualities": {
+          "type": "array",
+          "description": "Fixed list of 6 quality cards ({ id, title, text })."
+        },
+        "reasons": {
+          "type": "array",
+          "description": "Bounded list of up to 100 reasons why I like you."
+        },
+        "timeline": {
+          "type": "array",
+          "description": "Bounded list of 4 relationship timeline milestones ({ id, date, title, text })."
+        },
+        "vouchers": {
+          "type": "array",
+          "description": "Bounded list of up to 6 interactive scratch-off date vouchers ({ id, title, description })."
+        },
+        "visibleSections": {
+          "type": "object",
+          "description": "Boolean visibility flags toggling individual sections on or off."
+        },
+        "introCurtainEnabled": {
+          "type": "boolean",
+          "description": "Whether the tap-to-open intro curtain appears before the hero."
+        },
+        "trackResponses": {
+          "type": "boolean",
+          "description": "When true, logs visits, YES answers, claimed vouchers, and reply notes from the recipient."
+        },
+        "musicMelody": {
+          "type": "string",
+          "enum": ["serenade", "waltz", "midnight"],
+          "description": "Selected built-in romantic piano melody."
+        },
+        "heroSubtitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Editable subtitle shown beneath the hero headline."
+        },
+        "sectionTitles": {
+          "type": "object",
+          "description": "Editable heading labels for each section of the website."
+        },
+        "loveLetterText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000,
+          "description": "Full text of the love letter inside the interactive envelope."
+        },
+        "finalQuestionText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Final surprise question template supporting [Her Name] token."
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["pink", "purple", "red", "blue"],
+          "description": "Color palette theme applied to the entire website."
+        },
+        "darkMode": {
+          "type": "boolean",
+          "description": "Whether the website opens in romantic dark mode by default."
+        },
+        "loveEmojisEnabled": {
+          "type": "boolean",
+          "description": "Whether gentle floating love emojis drift across the screen."
+        },
+        "footerText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160,
+          "description": "Editable footer closing line supporting [Her Name] and [My Name]."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the gift link was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the gift link was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "herName",
+        "myName",
+        "birthdayDate",
+        "heroPhotoUrl",
+        "galleryPhotos",
+        "qualities",
+        "reasons",
+        "timeline",
+        "loveLetterText",
+        "finalQuestionText",
+        "theme",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GiftResponse": {
+      "title": "GiftResponse",
+      "description": "Recipient interaction log entry (visit, YES celebration, or reply note) under a gift link when tracking is enabled.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["visit", "yes", "note", "voucher"],
+          "description": "Kind of recipient event recorded."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Optional reply message written by the recipient."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the response was recorded."
+        }
+      },
+      "required": ["type", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/gifts/{giftId}": {
+      "schema": {
+        "$ref": "#/entities/Gift"
+      },
+      "description": "Personalized romantic gift records readable by exact ID and manageable only by their creator."
+    },
+    "/gifts/{giftId}/responses/{responseId}": {
+      "schema": {
+        "$ref": "#/entities/GiftResponse"
+      },
+      "description": "Append-only recipient visit logs, YES timestamps, and reply notes readable only by the gift creator."
+    }
+  }
+}

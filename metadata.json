@@ -1,0 +1,6 @@
+{
+  "name": "For You — Romantic Gift",
+  "description": "A bespoke romantic gift website with customizable memories, love letter, countdown, hidden admin editor, and shareable short links.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

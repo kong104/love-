@@ -1,0 +1,260 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'trevorke001@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidGiftId(giftId) {
+      return giftId is string
+        && giftId.size() >= 2
+        && giftId.size() <= 48
+        && giftId.matches('^[a-z0-9\\-]+$');
+    }
+
+    function isValidResponseId(responseId) {
+      return responseId is string
+        && responseId.size() >= 4
+        && responseId.size() <= 80
+        && responseId.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAllowedTheme(theme) {
+      return theme is string && theme in ['pink', 'purple', 'red', 'blue'];
+    }
+
+    function isValidOptionalGiftFields(data) {
+      return (!('vouchers' in data) || (
+          data.vouchers is list
+          && data.vouchers.size() <= 6
+          && (data.vouchers.size() == 0 || data.vouchers[0] is map)
+        ))
+        && (!('visibleSections' in data) || data.visibleSections is map)
+        && (!('introCurtainEnabled' in data) || data.introCurtainEnabled is bool)
+        && (!('trackResponses' in data) || data.trackResponses is bool)
+        && (!('musicMelody' in data) || (data.musicMelody is string && data.musicMelody in ['serenade', 'waltz', 'midnight']))
+        && (!('heroSubtitle' in data) || (data.heroSubtitle is string && data.heroSubtitle.size() <= 200))
+        && (!('sectionTitles' in data) || data.sectionTitles is map)
+        && (!('herNickname' in data) || (data.herNickname is string && data.herNickname.size() <= 60))
+        && (!('darkMode' in data) || data.darkMode is bool)
+        && (!('loveEmojisEnabled' in data) || data.loveEmojisEnabled is bool)
+        && (!('footerText' in data) || (data.footerText is string && data.footerText.size() <= 160));
+    }
+
+    function isValidGift(data, giftId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'herName',
+          'myName',
+          'birthdayDate',
+          'heroPhotoUrl',
+          'galleryPhotos',
+          'qualities',
+          'reasons',
+          'timeline',
+          'loveLetterText',
+          'finalQuestionText',
+          'theme',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'herName',
+          'myName',
+          'birthdayDate',
+          'heroPhotoUrl',
+          'galleryPhotos',
+          'qualities',
+          'reasons',
+          'timeline',
+          'vouchers',
+          'visibleSections',
+          'introCurtainEnabled',
+          'trackResponses',
+          'musicMelody',
+          'heroSubtitle',
+          'sectionTitles',
+          'herNickname',
+          'darkMode',
+          'loveEmojisEnabled',
+          'footerText',
+          'loveLetterText',
+          'finalQuestionText',
+          'theme',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == giftId
+        && isValidGiftId(data.id)
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.herName is string
+        && data.herName.size() >= 1
+        && data.herName.size() <= 60
+        && data.myName is string
+        && data.myName.size() >= 1
+        && data.myName.size() <= 60
+        && data.birthdayDate is string
+        && data.birthdayDate.size() >= 4
+        && data.birthdayDate.size() <= 32
+        && data.heroPhotoUrl is string
+        && data.heroPhotoUrl.size() <= 180000
+        && (
+          data.heroPhotoUrl.size() == 0
+          || data.heroPhotoUrl.matches('^https?://.*')
+          || data.heroPhotoUrl.matches('^/src/assets/.*')
+          || data.heroPhotoUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        )
+        && data.galleryPhotos is list
+        && data.galleryPhotos.size() <= 30
+        && (data.galleryPhotos.size() == 0 || data.galleryPhotos[0] is map)
+        && data.qualities is list
+        && data.qualities.size() >= 1
+        && data.qualities.size() <= 12
+        && data.qualities[0] is map
+        && data.reasons is list
+        && data.reasons.size() >= 1
+        && data.reasons.size() <= 100
+        && data.reasons[0] is string
+        && data.reasons[0].size() <= 300
+        && data.timeline is list
+        && data.timeline.size() >= 1
+        && data.timeline.size() <= 12
+        && data.timeline[0] is map
+        && isValidOptionalGiftFields(data)
+        && data.loveLetterText is string
+        && data.loveLetterText.size() >= 1
+        && data.loveLetterText.size() <= 5000
+        && data.finalQuestionText is string
+        && data.finalQuestionText.size() >= 1
+        && data.finalQuestionText.size() <= 200
+        && isAllowedTheme(data.theme)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGiftResponse(data) {
+      return data.keys().hasAll(['type', 'message', 'createdAt'])
+        && data.keys().hasOnly(['type', 'message', 'createdAt'])
+        && data.type is string
+        && data.type in ['visit', 'yes', 'note', 'voucher']
+        && data.message is string
+        && data.message.size() <= 500
+        && (!(data.type in ['note', 'voucher']) || data.message.size() >= 1)
+        && data.createdAt is timestamp;
+    }
+
+    match /gifts/{giftId} {
+      // Exact-ID reads are public so recipients can open /?for=<id> without signing in.
+      allow get: if isValidGiftId(giftId);
+
+      // List queries are strictly bounded to the authenticated owner or verified admin.
+      allow list: if isVerifiedUser() && (
+        resource.data.ownerId == request.auth.uid
+        || isAdmin()
+      );
+
+      allow create: if isVerifiedUser()
+        && isValidGiftId(giftId)
+        && isValidGift(incoming(), giftId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidGiftId(giftId)
+        && isValidGift(incoming(), giftId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'herName',
+          'myName',
+          'birthdayDate',
+          'heroPhotoUrl',
+          'heroSubtitle',
+          'galleryPhotos',
+          'qualities',
+          'reasons',
+          'timeline',
+          'vouchers',
+          'visibleSections',
+          'sectionTitles',
+          'musicMelody',
+          'herNickname',
+          'darkMode',
+          'loveEmojisEnabled',
+          'footerText',
+          'introCurtainEnabled',
+          'trackResponses',
+          'loveLetterText',
+          'finalQuestionText',
+          'theme',
+          'updatedAt'
+        ])
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow delete: if isVerifiedUser()
+        && isValidGiftId(giftId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      // Recipient visit / YES / reply note entries (private to the gift creator)
+      match /responses/{responseId} {
+        allow get, list: if isVerifiedUser()
+          && isValidGiftId(giftId)
+          && (
+            get(/databases/$(database)/documents/gifts/$(giftId)).data.ownerId == request.auth.uid
+            || isAdmin()
+          );
+
+        allow create: if isValidGiftId(giftId)
+          && isValidResponseId(responseId)
+          && isValidGiftResponse(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/gifts/$(giftId))
+          && get(/databases/$(database)/documents/gifts/$(giftId)).data.trackResponses == true;
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidGiftId(giftId)
+          && isValidResponseId(responseId)
+          && (
+            get(/databases/$(database)/documents/gifts/$(giftId)).data.ownerId == request.auth.uid
+            || isAdmin()
+          );
+      }
+    }
+  }
+}
